@@ -29,8 +29,10 @@ button{cursor:pointer;font:inherit}
 .form h2{margin:0 0 18px}
 label{display:block;font-size:13px;color:#666;margin:14px 0 7px}
 input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px;font-size:16px;background:white;color:#17191d}
-.colors{display:flex;gap:11px;flex-wrap:wrap;margin-top:10px}
-.color{width:30px;height:30px;border-radius:50%;border:3px solid white;outline:1px solid #ddd}
+.colors{display:flex;flex-direction:column;gap:13px;margin-top:12px}
+.colorGroupTitle{font-size:11px;font-weight:650;color:#777;margin-bottom:8px}
+.colorGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 8px}
+.color{width:27px;height:27px;border-radius:50%;border:3px solid white;outline:1px solid #ddd;padding:0;justify-self:center}
 .color.selected{outline:3px solid #17191d}
 .formbuttons{display:flex;gap:10px;margin-top:20px}
 .formbuttons button{flex:1;border:0;border-radius:11px;padding:13px;font-weight:600}
@@ -53,7 +55,7 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 .detailActions{display:flex;gap:10px;margin-top:18px}
 .detailActions button{flex:1;border:0;border-radius:11px;padding:13px;font-weight:600;background:#f0f1f4}
 .detailActions .delete{background:#FCE8E8;color:#B42318}
-.moveAccountButton{width:100%;border:0;border-radius:11px;padding:13px;font-weight:600;background:#f0f1f4;margin-top:10px}
+.detailActions .reorder{flex:0 0 44px;padding:10px;font-size:20px;color:#555}
 .composition{background:#f5f6f8;border-radius:13px;padding:14px;margin-top:12px}
 .compositionTitle{font-size:12px;color:#777;font-weight:650;letter-spacing:.5px;margin-bottom:10px}
 .compositionHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
@@ -81,6 +83,13 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 .checkOption input{width:18px;height:18px;padding:0;margin:1px 0 0;flex-shrink:0}
 .profitPositive{color:#16845f}
 .profitNegative{color:#c03945}
+
+/* Riordino conti */
+.reorderForm{padding:15px;margin-top:12px}
+.reorderForm h2{font-size:16px;margin-bottom:8px}
+.reorderForm label{margin-top:8px}
+.reorderForm input{padding:11px}
+.reorderForm .formbuttons{margin-top:13px}
 
 /* Salvadanaio */
 #piggybankSection{width:calc(100% + 20px);margin-left:-10px;padding:14px 12px}
@@ -154,9 +163,21 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
     <button class="add transfer" onclick="openInternalTransfer()">⇄ Trasferisci in investimenti</button>
     <div class="detailActions">
       <button onclick="editSelectedAccount()">Modifica</button>
+      <button class="reorder" type="button" onclick="openReorderAccount()" aria-label="Sposta conto" title="Sposta conto">↕</button>
       <button class="delete" onclick="deleteSelectedAccount()">Elimina</button>
     </div>
-    <button class="moveAccountButton" type="button" onclick="moveSelectedAccount()">Sposta in posizione</button>
+
+    <div class="form reorderForm" id="reorderForm">
+      <h2>Sposta in posizione</h2>
+      <label for="accountPosition">Nuova posizione</label>
+      <input id="accountPosition" type="number" inputmode="numeric" min="1" step="1">
+      <div class="movementHint" id="positionHint"></div>
+      <div class="formbuttons">
+        <button class="cancel" type="button" onclick="closeReorderAccount()">Annulla</button>
+        <button class="save" type="button" onclick="saveAccountPosition()">Sposta</button>
+      </div>
+    </div>
+
     <div class="formbuttons">
       <button class="cancel" onclick="closeAccountDetail()">Chiudi</button>
     </div>
@@ -307,16 +328,21 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 </div>
 
 <script>
-const palette = [
-  "#D32F2F","#E05260","#F08080","#F5A0A0",
-  "#E66A24","#F19A38","#F5B85C","#F8D28A",
-  "#D3A72F","#E0C04A","#C5A64A","#E6D58A",
-  "#18A779","#45B7A0","#65C5A0","#9AD8B5",
-  "#16A6B6","#54A6E8","#3978E8","#7CB5F0",
-  "#245FC4","#8995A8","#6B7280","#B0B7C3",
-  "#9659D8","#B28AE8","#C5A0ED","#DCC5F5",
-  "#C04A8A","#E98291","#D66B9A","#F0B0C8"
+const paletteGroups = [
+  {name:"Grigi",colors:["#FFFFFF","#F2F2F2","#D9D9D9","#BFBFBF","#A6A6A6","#808080","#595959","#333333","#17191D"]},
+  {name:"Rossi",colors:["#FCE4EC","#F8BBD0","#F48FB1","#F06292","#E91E63","#D81B60","#C2185B","#AD1457","#880E4F"]},
+  {name:"Arancioni",colors:["#FBE9E7","#FFCCBC","#FFAB91","#FF8A65","#FF7043","#F4511E","#E64A19","#D84315","#BF360C"]},
+  {name:"Gialli",colors:["#FFFDE7","#FFF9C4","#FFF59D","#FFF176","#FFEE58","#FDD835","#FBC02D","#F9A825","#F57F17"]},
+  {name:"Verdi",colors:["#E8F5E9","#C8E6C9","#A5D6A7","#81C784","#66BB6A","#4CAF50","#43A047","#2E7D32","#1B5E20"]},
+  {name:"Turchesi",colors:["#E0F2F1","#B2DFDB","#80CBC4","#4DB6AC","#26A69A","#009688","#00897B","#00796B","#004D40"]},
+  {name:"Azzurri",colors:["#E0F7FA","#B2EBF2","#80DEEA","#4DD0E1","#26C6DA","#00BCD4","#00ACC1","#0097A7","#006064"]},
+  {name:"Blu",colors:["#E3F2FD","#BBDEFB","#90CAF9","#64B5F6","#42A5F5","#2196F3","#1E88E5","#1565C0","#0D47A1"]},
+  {name:"Viola",colors:["#F3E5F5","#E1BEE7","#CE93D8","#BA68C8","#AB47BC","#9C27B0","#8E24AA","#6A1B9A","#4A148C"]},
+  {name:"Rosa e magenta",colors:["#FCE4EC","#F8BBD0","#F48FB1","#EC407A","#D81B60","#C2185B","#AD1457","#880E4F"]},
+  {name:"Marroni",colors:["#EFEBE9","#D7CCC8","#BCAAA4","#A1887F","#8D6E63","#795548","#6D4C41","#5D4037","#3E2723"]},
+  {name:"Classici",colors:["#3978E8","#18A779","#9659D8","#F19A38","#E05260","#16A6B6","#6B7280","#D3A72F","#54A6E8","#45B7A0","#B28AE8","#F5B85C","#E98291","#65C5D0","#8995A8","#C5A64A"]}
 ];
+const palette = [...new Set(paletteGroups.flatMap(group => group.colors))];
 const defaultInvestmentCategories = ["Azioni","Criptovalute","ETF","Obbligazioni","Altro"];
 const SERVER_URL = "https://server-app.sai9on.workers.dev/api/data";
 const APP_ID = "myfinance";
@@ -809,21 +835,39 @@ function openAccountDetail(id) {
   document.getElementById("accountDetail").scrollIntoView({behavior:"smooth"});
 }
 
-function moveSelectedAccount() {
+function openReorderAccount() {
   if (selectedAccountId === null) return;
-  const currentIndex = accounts.findIndex(a => String(a.id) === String(selectedAccountId));
-  if (currentIndex === -1) return;
+  const index = accounts.findIndex(a => String(a.id) === String(selectedAccountId));
+  if (index < 0) return;
 
-  const rawPosition = prompt("In quale posizione vuoi spostare questo conto?\n\nInserisci un numero da 1 a " + accounts.length + ".",String(currentIndex + 1));
-  if (rawPosition === null) return;
+  const input = document.getElementById("accountPosition");
+  input.min = "1";
+  input.max = String(accounts.length);
+  input.value = String(index + 1);
+  document.getElementById("positionHint").textContent = "Inserisci una posizione da 1 a " + accounts.length + ".";
+  document.getElementById("reorderForm").style.display = "block";
+}
 
-  const position = Number(rawPosition.trim());
-  if (!Number.isInteger(position) || position < 1 || position > accounts.length) {
+function closeReorderAccount() {
+  document.getElementById("reorderForm").style.display = "none";
+}
+
+function saveAccountPosition() {
+  if (selectedAccountId === null) return;
+  const rawPosition = document.getElementById("accountPosition").value.trim();
+  const newPosition = Number(rawPosition);
+
+  if (rawPosition === "" || !Number.isInteger(newPosition) || newPosition < 1 || newPosition > accounts.length) {
     return alert("Inserisci una posizione valida da 1 a " + accounts.length + ".");
   }
 
-  const account = accounts.splice(currentIndex,1)[0];
-  accounts.splice(position - 1,0,account);
+  const oldIndex = accounts.findIndex(a => String(a.id) === String(selectedAccountId));
+  if (oldIndex < 0) return closeReorderAccount();
+
+  const [account] = accounts.splice(oldIndex,1);
+  accounts.splice(newPosition - 1,0,account);
+
+  closeReorderAccount();
   persist();
   openAccountDetail(account.id);
 }
@@ -1021,6 +1065,7 @@ function deleteInvestment(accountId,assetName) {
 
 function closeAccountDetail() {
   closeSale();
+  closeReorderAccount();
   document.getElementById("accountDetail").style.display = "none";
   selectedAccountId = null;
 }
@@ -1150,18 +1195,32 @@ function toggleTransfers() {
 function renderColors() {
   const container = document.getElementById("colors");
   container.innerHTML = "";
-  palette.forEach(color => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "color" + (selectedColor === color ? " selected" : "");
-    button.style.background = color;
-    button.setAttribute("aria-label","Seleziona colore");
-    button.setAttribute("aria-pressed",selectedColor === color);
-    button.onclick = () => {
-      selectedColor = color;
-      renderColors();
-    };
-    container.append(button);
+
+  paletteGroups.forEach(group => {
+    const section = document.createElement("div");
+    const title = document.createElement("div");
+    title.className = "colorGroupTitle";
+    title.textContent = group.name;
+
+    const grid = document.createElement("div");
+    grid.className = "colorGrid";
+
+    group.colors.forEach(color => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "color" + (selectedColor.toUpperCase() === color.toUpperCase() ? " selected" : "");
+      button.style.background = color;
+      button.setAttribute("aria-label","Seleziona colore " + color);
+      button.setAttribute("aria-pressed",selectedColor.toUpperCase() === color.toUpperCase());
+      button.onclick = () => {
+        selectedColor = color;
+        renderColors();
+      };
+      grid.append(button);
+    });
+
+    section.append(title,grid);
+    container.append(section);
   });
 }
 
@@ -1203,7 +1262,7 @@ function handleCategoryChange() {
 function newAccount() {
   closeAccountDetail(); closeTransfer(); closeInternalTransfer(); closeIncome(); closeSale(); closeMovementEditor(); closeInvestmentEditor();
   editingId = null;
-  selectedColor = palette[accounts.length % palette.length];
+  selectedColor = palette[0];
   document.getElementById("formTitle").textContent = "Nuovo conto";
   document.getElementById("name").value = "";
   document.getElementById("balance").value = "";
