@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -17,9 +16,7 @@ body{margin:0;background:#f5f6f8;color:#17191d;font-family:-apple-system,BlinkMa
 .amount{font-size:40px;font-weight:750;letter-spacing:-1.5px;margin-top:12px;overflow-wrap:anywhere}
 h2{font-size:19px;margin:12px 0 16px}
 #detailName{cursor:pointer}
-.account{background:white;border-radius:18px;padding:17px;margin-bottom:12px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 10px #00000006;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.account.dragging{opacity:.55;box-shadow:0 8px 24px #00000020;transform:scale(1.02);touch-action:none}
-.account.dragTarget{border-top:3px solid #3978E8}
+.account{background:white;border-radius:18px;padding:17px;margin-bottom:12px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 10px #00000006;cursor:pointer}
 .dot{width:12px;height:46px;border-radius:8px;flex-shrink:0}
 .details{flex:1;min-width:0}
 .name{font-size:15px;font-weight:650;overflow-wrap:anywhere}
@@ -56,6 +53,7 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 .detailActions{display:flex;gap:10px;margin-top:18px}
 .detailActions button{flex:1;border:0;border-radius:11px;padding:13px;font-weight:600;background:#f0f1f4}
 .detailActions .delete{background:#FCE8E8;color:#B42318}
+.moveAccountButton{width:100%;border:0;border-radius:11px;padding:13px;font-weight:600;background:#f0f1f4;margin-top:10px}
 .composition{background:#f5f6f8;border-radius:13px;padding:14px;margin-top:12px}
 .compositionTitle{font-size:12px;color:#777;font-weight:650;letter-spacing:.5px;margin-bottom:10px}
 .compositionHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
@@ -158,6 +156,7 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
       <button onclick="editSelectedAccount()">Modifica</button>
       <button class="delete" onclick="deleteSelectedAccount()">Elimina</button>
     </div>
+    <button class="moveAccountButton" type="button" onclick="moveSelectedAccount()">Sposta in posizione</button>
     <div class="formbuttons">
       <button class="cancel" onclick="closeAccountDetail()">Chiudi</button>
     </div>
@@ -309,14 +308,14 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 
 <script>
 const palette = [
-  "#3978E8","#18A779","#9659D8","#F19A38","#E05260","#16A6B6","#6B7280","#D3A72F",
-  "#54A6E8","#45B7A0","#B28AE8","#F5B85C","#E98291","#65C5D0","#8995A8","#C5A64A",
-  "#FF0000","#FF8000","#FFA500","#FFBF00","#FFFF00","#80FF00",
-  "#008000","#00A080","#00FFFF","#0000FF","#4B0082","#8F00FF",
-  "#FF00FF","#FF0080","#000000","#FFFFFF",
-  "#243B6B","#38A5FF","#20BFC1","#708B32","#79D9A5","#E6C229",
-  "#D9822B","#E8755D","#B84A4A","#E78CB5","#D94BC2","#A78BFA",
-  "#553080","#343A40"
+  "#D32F2F","#E05260","#F08080","#F5A0A0",
+  "#E66A24","#F19A38","#F5B85C","#F8D28A",
+  "#D3A72F","#E0C04A","#C5A64A","#E6D58A",
+  "#18A779","#45B7A0","#65C5A0","#9AD8B5",
+  "#16A6B6","#54A6E8","#3978E8","#7CB5F0",
+  "#245FC4","#8995A8","#6B7280","#B0B7C3",
+  "#9659D8","#B28AE8","#C5A0ED","#DCC5F5",
+  "#C04A8A","#E98291","#D66B9A","#F0B0C8"
 ];
 const defaultInvestmentCategories = ["Azioni","Criptovalute","ETF","Obbligazioni","Altro"];
 const SERVER_URL = "https://server-app.sai9on.workers.dev/api/data";
@@ -338,8 +337,6 @@ let serverReady = false;
 let serverBusy = false;
 let localRevision = 0;
 let lastServerUpdate = 0;
-let accountDrag = null;
-let suppressAccountClick = false;
 
 function makeId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -674,80 +671,6 @@ function persist() {
   pushServerData();
 }
 
-/* Riordino delle schede con pressione prolungata e trascinamento */
-function startAccountDrag(event,card,accountId) {
-  if (event.button !== undefined && event.button !== 0) return;
-  if (event.target.closest("button")) return;
-
-  const startX = event.clientX;
-  const startY = event.clientY;
-  let timer = null;
-  let moved = false;
-
-  const clearPending = () => {
-    if (timer) clearTimeout(timer);
-    timer = null;
-  };
-
-  const onMove = moveEvent => {
-    if (!accountDrag) {
-      if (Math.abs(moveEvent.clientX-startX) > 10 || Math.abs(moveEvent.clientY-startY) > 10) {
-        clearPending();
-        cleanup();
-      }
-      return;
-    }
-    if (accountDrag.card !== card) return;
-    moveEvent.preventDefault();
-    const target = document.elementFromPoint(moveEvent.clientX,moveEvent.clientY);
-    const targetCard = target && target.closest(".account");
-    if (!targetCard || targetCard === card) return;
-
-    const rect = targetCard.getBoundingClientRect();
-    const insertAfter = moveEvent.clientY > rect.top + rect.height/2;
-    targetCard.parentNode.insertBefore(card,insertAfter ? targetCard.nextSibling : targetCard);
-    document.querySelectorAll(".account").forEach(item => item.classList.remove("dragTarget"));
-    targetCard.classList.add("dragTarget");
-    moved = true;
-  };
-
-  const onUp = () => {
-    clearPending();
-    if (accountDrag && accountDrag.card === card) {
-      card.classList.remove("dragging");
-      document.querySelectorAll(".account").forEach(item => item.classList.remove("dragTarget"));
-      const orderedIds = [...document.querySelectorAll("#accounts .account")].map(item => item.dataset.accountId);
-      const reordered = orderedIds.map(id => accounts.find(item => String(item.id) === String(id))).filter(Boolean);
-      if (moved && reordered.length === accounts.length) {
-        accounts = reordered;
-        suppressAccountClick = true;
-        persist();
-      }
-      accountDrag = null;
-    }
-    cleanup();
-  };
-
-  const cleanup = () => {
-    clearPending();
-    document.removeEventListener("pointermove",onMove);
-    document.removeEventListener("pointerup",onUp);
-    document.removeEventListener("pointercancel",onUp);
-  };
-
-  timer = setTimeout(() => {
-    accountDrag = {card,accountId};
-    card.classList.add("dragging");
-    if (card.setPointerCapture && event.pointerId !== undefined) {
-      try { card.setPointerCapture(event.pointerId); } catch(e) {}
-    }
-  },400);
-
-  document.addEventListener("pointermove",onMove,{passive:false});
-  document.addEventListener("pointerup",onUp);
-  document.addEventListener("pointercancel",onUp);
-}
-
 function render() {
   document.getElementById("total").textContent = euro(accounts.reduce((sum,a) => sum + (Number(a.balance) || 0),0));
   const container = document.getElementById("accounts");
@@ -757,15 +680,7 @@ function render() {
   accounts.forEach(a => {
     const card = document.createElement("div");
     card.className = "account";
-    card.dataset.accountId = a.id;
-    card.onclick = () => {
-      if (suppressAccountClick) {
-        suppressAccountClick = false;
-        return;
-      }
-      openAccountDetail(a.id);
-    };
-    card.addEventListener("pointerdown",event => startAccountDrag(event,card,a.id));
+    card.onclick = () => openAccountDetail(a.id);
     const dot = document.createElement("div");
     dot.className = "dot";
     dot.style.background = a.color;
@@ -892,6 +807,25 @@ function openAccountDetail(id) {
 
   document.getElementById("accountDetail").style.display = "block";
   document.getElementById("accountDetail").scrollIntoView({behavior:"smooth"});
+}
+
+function moveSelectedAccount() {
+  if (selectedAccountId === null) return;
+  const currentIndex = accounts.findIndex(a => String(a.id) === String(selectedAccountId));
+  if (currentIndex === -1) return;
+
+  const rawPosition = prompt("In quale posizione vuoi spostare questo conto?\n\nInserisci un numero da 1 a " + accounts.length + ".",String(currentIndex + 1));
+  if (rawPosition === null) return;
+
+  const position = Number(rawPosition.trim());
+  if (!Number.isInteger(position) || position < 1 || position > accounts.length) {
+    return alert("Inserisci una posizione valida da 1 a " + accounts.length + ".");
+  }
+
+  const account = accounts.splice(currentIndex,1)[0];
+  accounts.splice(position - 1,0,account);
+  persist();
+  openAccountDetail(account.id);
 }
 
 function openSale() {
