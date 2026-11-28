@@ -53,10 +53,8 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 .detailActions{display:flex;gap:10px;margin-top:18px;align-items:center}
 .detailActions button{flex:1;border:0;border-radius:11px;padding:13px;font-weight:600;background:#f0f1f4}
 .detailActions .delete{background:#FCE8E8;color:#B42318}
-.detailActions .reorderButton{flex:0 0 44px;width:44px;height:44px;padding:0;margin-left:auto;background:#f0f1f4;color:#555;font-size:22px;border-radius:11px}
-.reorderForm{display:none;background:#f5f6f8;border-radius:13px;padding:14px;margin-top:12px}
-.reorderForm label{margin-top:0}
-.reorderForm .formbuttons{margin-top:12px}
+.detailActions .reorderButton{flex:0 0 44px;width:44px;height:44px;padding:0;margin-left:auto;background:#f0f1f4;color:#555;border-radius:11px}
+.reorderArrows{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:750;line-height:10px;gap:2px}
 .composition{background:#f5f6f8;border-radius:13px;padding:14px;margin-top:12px}
 .compositionTitle{font-size:12px;color:#777;font-weight:650;letter-spacing:.5px;margin-bottom:10px}
 .compositionHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
@@ -158,16 +156,7 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
     <div class="detailActions">
       <button onclick="editSelectedAccount()">Modifica</button>
       <button class="delete" onclick="deleteSelectedAccount()">Elimina</button>
-      <button class="reorderButton" type="button" onclick="toggleReorderForm()" title="Sposta conto" aria-label="Sposta conto">↕</button>
-    </div>
-
-    <div class="reorderForm" id="reorderForm">
-      <label for="accountPosition">Sposta in posizione</label>
-      <input id="accountPosition" type="number" inputmode="numeric" min="1" step="1" placeholder="Numero posizione">
-      <div class="formbuttons">
-        <button class="cancel" type="button" onclick="closeReorderForm()">Annulla</button>
-        <button class="save" type="button" onclick="moveSelectedAccount()">Sposta</button>
-      </div>
+      <button class="reorderButton" type="button" onclick="moveSelectedAccount()" title="Sposta conto" aria-label="Sposta conto"><span class="reorderArrows"><span>↑</span><span>↓</span></span></button>
     </div>
 
     <div class="formbuttons">
@@ -726,7 +715,6 @@ function openAccountDetail(id) {
   closeSale();
   closeMovementEditor();
   closeInvestmentEditor();
-  closeReorderForm();
 
   const account = accounts.find(a => String(a.id) === String(id));
   if (!account) return;
@@ -1026,7 +1014,6 @@ function deleteInvestment(accountId,assetName) {
 
 function closeAccountDetail() {
   closeSale();
-  closeReorderForm();
   document.getElementById("accountDetail").style.display = "none";
   selectedAccountId = null;
 }
@@ -1045,37 +1032,23 @@ function deleteSelectedAccount() {
   deleteAccount(id);
 }
 
-function toggleReorderForm() {
-  const form = document.getElementById("reorderForm");
-  if (form.style.display === "block") {
-    closeReorderForm();
-    return;
-  }
-  document.getElementById("accountPosition").value = "";
-  form.style.display = "block";
-  form.scrollIntoView({behavior:"smooth",block:"nearest"});
-  document.getElementById("accountPosition").focus();
-}
-
-function closeReorderForm() {
-  const form = document.getElementById("reorderForm");
-  if (form) form.style.display = "none";
-}
-
 function moveSelectedAccount() {
   if (selectedAccountId === null) return;
-  const rawPosition = document.getElementById("accountPosition").value.trim();
-  const position = Number(rawPosition);
-  if (rawPosition === "" || !Number.isInteger(position) || position < 1 || position > accounts.length) {
-    return alert("Inserisci una posizione valida da 1 a " + accounts.length + ".");
-  }
 
   const oldIndex = accounts.findIndex(account => String(account.id) === String(selectedAccountId));
   if (oldIndex < 0) return alert("Il conto selezionato non è più disponibile.");
 
+  const rawPosition = prompt("In che posizione vuoi spostare il conto?",String(oldIndex + 1));
+  if (rawPosition === null) return;
+
+  const positionText = rawPosition.trim();
+  const position = Number(positionText);
+  if (positionText === "" || !Number.isInteger(position) || position < 1 || position > accounts.length) {
+    return alert("Inserisci una posizione valida da 1 a " + accounts.length + ".");
+  }
+
   const account = accounts.splice(oldIndex,1)[0];
   accounts.splice(position - 1,0,account);
-  closeReorderForm();
   persist();
   openAccountDetail(account.id);
 }
