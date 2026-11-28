@@ -29,9 +29,7 @@ button{cursor:pointer;font:inherit}
 .form h2{margin:0 0 18px}
 label{display:block;font-size:13px;color:#666;margin:14px 0 7px}
 input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px;font-size:16px;background:white;color:#17191d}
-.colors{display:flex;flex-direction:column;gap:15px;margin-top:12px}
-.colorFamilyTitle{font-size:12px;font-weight:700;color:#777;margin-bottom:8px}
-.colorSwatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:11px}
+.colors{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:11px;margin-top:12px}
 .color{width:30px;height:30px;border-radius:50%;border:3px solid white;outline:1px solid #ddd;justify-self:center;padding:0}
 .color.selected{outline:3px solid #17191d}
 .formbuttons{display:flex;gap:10px;margin-top:20px}
@@ -322,19 +320,18 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 </div>
 
 <script>
-const paletteFamilies = [
-  {name:"Blu",colors:["#DCEBFA","#B8D5F5","#8DB9EB","#5C96DC","#3978E8","#245FC4","#194A91","#102F5C"]},
-  {name:"Grigi e neutri",colors:["#FFFFFF","#F1F2F4","#D9DDE2","#B8BEC6","#8995A8","#6B7280","#454B54","#17191D"]},
-  {name:"Rossi",colors:["#FCE4E4","#F6BFC1","#EF9298","#E66B75","#E05260","#C93645","#9F2634","#701B27"]},
-  {name:"Arancioni",colors:["#FCE9D8","#F8D0A8","#F5B87C","#F19A38","#DF7A20","#BD5D16","#944411","#67300D"]},
-  {name:"Gialli",colors:["#FFF6D6","#FCE9A3","#F5D36A","#EBC044","#D3A72F","#B18A1F","#876815","#5D480E"]},
-  {name:"Verdi",colors:["#DDF4E9","#B8E5CE","#8CD3B0","#55BE8B","#18A779","#13865F","#0E6548","#084631"]},
-  {name:"Turchesi e ciano",colors:["#DDF5F5","#B8E8E8","#8BD8D9","#5CC5C9","#16A6B6","#128994","#0D6872","#08484F"]},
-  {name:"Azzurri",colors:["#E0F1FC","#B9DFF5","#8BC7EC","#5CA9DE","#368CCB","#2670A9","#1D547F","#123A58"]},
-  {name:"Viola",colors:["#F0E7FA","#DCC8F1","#C3A4E7","#A77AD8","#9659D8","#7944B5","#5B328B","#3D225F"]},
-  {name:"Rosa",colors:["#FCE8F0","#F7C8DA","#F0A4C3","#E982A9","#D95C8B","#B84270","#8D3156","#60213B"]}
+const palette = [
+  "#F8D7DA","#F0A5AC","#E87984","#E05260",
+  "#FCE1C7","#F7BF8A","#F19A38","#D97721",
+  "#FFF2BF","#F9DF7B","#EBC044","#D3A72F",
+  "#D5F0E3","#9BD9BA","#55BE8B","#18A779",
+  "#D5F2F2","#9ADDDD","#55C5CB","#16A6B6",
+  "#DCEFFA","#A9D6F0","#70B8E3","#368CCB",
+  "#DCEBFA","#A8C9F0","#6C9FE0","#3978E8",
+  "#E9DDF7","#CBB1EA","#AC83D9","#9659D8",
+  "#F9DCE8","#F3B3CD","#E982A9","#D95C8B",
+  "#FFFFFF","#D9DDE2","#8995A8","#17191D"
 ];
-const palette = paletteFamilies.flatMap(family => family.colors);
 const defaultInvestmentCategories = ["Azioni","Criptovalute","ETF","Obbligazioni","Altro"];
 const SERVER_URL = "https://server-app.sai9on.workers.dev/api/data";
 const APP_ID = "myfinance";
@@ -1194,30 +1191,21 @@ function toggleTransfers() {
 function renderColors() {
   const container = document.getElementById("colors");
   container.innerHTML = "";
-  paletteFamilies.forEach(family => {
-    const familyBox = document.createElement("div");
-    const title = document.createElement("div");
-    title.className = "colorFamilyTitle";
-    title.textContent = family.name;
-    const swatches = document.createElement("div");
-    swatches.className = "colorSwatches";
 
-    family.colors.forEach(color => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "color" + (selectedColor.toUpperCase() === color.toUpperCase() ? " selected" : "");
-      button.style.background = color;
-      button.setAttribute("aria-label","Seleziona colore " + family.name);
-      button.setAttribute("aria-pressed",selectedColor.toUpperCase() === color.toUpperCase());
-      button.onclick = () => {
-        selectedColor = color;
-        renderColors();
-      };
-      swatches.append(button);
-    });
+  palette.forEach(color => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "color" + (selectedColor.toUpperCase() === color.toUpperCase() ? " selected" : "");
+    button.style.background = color;
+    button.setAttribute("aria-label","Seleziona colore");
+    button.setAttribute("aria-pressed",selectedColor.toUpperCase() === color.toUpperCase());
 
-    familyBox.append(title,swatches);
-    container.append(familyBox);
+    button.onclick = () => {
+      selectedColor = color;
+      renderColors();
+    };
+
+    container.append(button);
   });
 }
 
