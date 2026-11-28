@@ -29,10 +29,10 @@ button{cursor:pointer;font:inherit}
 .form h2{margin:0 0 18px}
 label{display:block;font-size:13px;color:#666;margin:14px 0 7px}
 input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px;font-size:16px;background:white;color:#17191d}
-.colors{display:flex;flex-direction:column;gap:13px;margin-top:12px}
-.colorGroupTitle{font-size:11px;font-weight:650;color:#777;margin-bottom:8px}
-.colorGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 8px}
-.color{width:27px;height:27px;border-radius:50%;border:3px solid white;outline:1px solid #ddd;padding:0;justify-self:center}
+.colors{display:flex;flex-direction:column;gap:15px;margin-top:12px}
+.colorFamilyTitle{font-size:12px;font-weight:700;color:#777;margin-bottom:8px}
+.colorSwatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:11px}
+.color{width:30px;height:30px;border-radius:50%;border:3px solid white;outline:1px solid #ddd;justify-self:center;padding:0}
 .color.selected{outline:3px solid #17191d}
 .formbuttons{display:flex;gap:10px;margin-top:20px}
 .formbuttons button{flex:1;border:0;border-radius:11px;padding:13px;font-weight:600}
@@ -52,10 +52,13 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 .movementDate{font-size:11px;color:#888;font-weight:400;margin-top:5px}
 .movementEdit{border:0;background:transparent;color:#9aa0a6;border-radius:8px;padding:5px;font-size:19px;line-height:1;flex-shrink:0;margin-left:2px}
 .detailBalance{font-size:30px;font-weight:750;margin:10px 0 20px;overflow-wrap:anywhere}
-.detailActions{display:flex;gap:10px;margin-top:18px}
+.detailActions{display:flex;gap:10px;margin-top:18px;align-items:center}
 .detailActions button{flex:1;border:0;border-radius:11px;padding:13px;font-weight:600;background:#f0f1f4}
 .detailActions .delete{background:#FCE8E8;color:#B42318}
-.detailActions .reorder{flex:0 0 44px;padding:10px;font-size:20px;color:#555}
+.detailActions .reorderButton{flex:0 0 44px;width:44px;height:44px;padding:0;margin-left:auto;background:#f0f1f4;color:#555;font-size:22px;border-radius:11px}
+.reorderForm{display:none;background:#f5f6f8;border-radius:13px;padding:14px;margin-top:12px}
+.reorderForm label{margin-top:0}
+.reorderForm .formbuttons{margin-top:12px}
 .composition{background:#f5f6f8;border-radius:13px;padding:14px;margin-top:12px}
 .compositionTitle{font-size:12px;color:#777;font-weight:650;letter-spacing:.5px;margin-bottom:10px}
 .compositionHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
@@ -83,13 +86,6 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 .checkOption input{width:18px;height:18px;padding:0;margin:1px 0 0;flex-shrink:0}
 .profitPositive{color:#16845f}
 .profitNegative{color:#c03945}
-
-/* Riordino conti */
-.reorderForm{padding:15px;margin-top:12px}
-.reorderForm h2{font-size:16px;margin-bottom:8px}
-.reorderForm label{margin-top:8px}
-.reorderForm input{padding:11px}
-.reorderForm .formbuttons{margin-top:13px}
 
 /* Salvadanaio */
 #piggybankSection{width:calc(100% + 20px);margin-left:-10px;padding:14px 12px}
@@ -163,18 +159,16 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
     <button class="add transfer" onclick="openInternalTransfer()">⇄ Trasferisci in investimenti</button>
     <div class="detailActions">
       <button onclick="editSelectedAccount()">Modifica</button>
-      <button class="reorder" type="button" onclick="openReorderAccount()" aria-label="Sposta conto" title="Sposta conto">↕</button>
       <button class="delete" onclick="deleteSelectedAccount()">Elimina</button>
+      <button class="reorderButton" type="button" onclick="toggleReorderForm()" title="Sposta conto" aria-label="Sposta conto">↕</button>
     </div>
 
-    <div class="form reorderForm" id="reorderForm">
-      <h2>Sposta in posizione</h2>
-      <label for="accountPosition">Nuova posizione</label>
-      <input id="accountPosition" type="number" inputmode="numeric" min="1" step="1">
-      <div class="movementHint" id="positionHint"></div>
+    <div class="reorderForm" id="reorderForm">
+      <label for="accountPosition">Sposta in posizione</label>
+      <input id="accountPosition" type="number" inputmode="numeric" min="1" step="1" placeholder="Numero posizione">
       <div class="formbuttons">
-        <button class="cancel" type="button" onclick="closeReorderAccount()">Annulla</button>
-        <button class="save" type="button" onclick="saveAccountPosition()">Sposta</button>
+        <button class="cancel" type="button" onclick="closeReorderForm()">Annulla</button>
+        <button class="save" type="button" onclick="moveSelectedAccount()">Sposta</button>
       </div>
     </div>
 
@@ -328,21 +322,19 @@ input,select{width:100%;border:1px solid #dddfe4;border-radius:11px;padding:13px
 </div>
 
 <script>
-const paletteGroups = [
-  {name:"Grigi",colors:["#FFFFFF","#F2F2F2","#D9D9D9","#BFBFBF","#A6A6A6","#808080","#595959","#333333","#17191D"]},
-  {name:"Rossi",colors:["#FCE4EC","#F8BBD0","#F48FB1","#F06292","#E91E63","#D81B60","#C2185B","#AD1457","#880E4F"]},
-  {name:"Arancioni",colors:["#FBE9E7","#FFCCBC","#FFAB91","#FF8A65","#FF7043","#F4511E","#E64A19","#D84315","#BF360C"]},
-  {name:"Gialli",colors:["#FFFDE7","#FFF9C4","#FFF59D","#FFF176","#FFEE58","#FDD835","#FBC02D","#F9A825","#F57F17"]},
-  {name:"Verdi",colors:["#E8F5E9","#C8E6C9","#A5D6A7","#81C784","#66BB6A","#4CAF50","#43A047","#2E7D32","#1B5E20"]},
-  {name:"Turchesi",colors:["#E0F2F1","#B2DFDB","#80CBC4","#4DB6AC","#26A69A","#009688","#00897B","#00796B","#004D40"]},
-  {name:"Azzurri",colors:["#E0F7FA","#B2EBF2","#80DEEA","#4DD0E1","#26C6DA","#00BCD4","#00ACC1","#0097A7","#006064"]},
-  {name:"Blu",colors:["#E3F2FD","#BBDEFB","#90CAF9","#64B5F6","#42A5F5","#2196F3","#1E88E5","#1565C0","#0D47A1"]},
-  {name:"Viola",colors:["#F3E5F5","#E1BEE7","#CE93D8","#BA68C8","#AB47BC","#9C27B0","#8E24AA","#6A1B9A","#4A148C"]},
-  {name:"Rosa e magenta",colors:["#FCE4EC","#F8BBD0","#F48FB1","#EC407A","#D81B60","#C2185B","#AD1457","#880E4F"]},
-  {name:"Marroni",colors:["#EFEBE9","#D7CCC8","#BCAAA4","#A1887F","#8D6E63","#795548","#6D4C41","#5D4037","#3E2723"]},
-  {name:"Classici",colors:["#3978E8","#18A779","#9659D8","#F19A38","#E05260","#16A6B6","#6B7280","#D3A72F","#54A6E8","#45B7A0","#B28AE8","#F5B85C","#E98291","#65C5D0","#8995A8","#C5A64A"]}
+const paletteFamilies = [
+  {name:"Blu",colors:["#DCEBFA","#B8D5F5","#8DB9EB","#5C96DC","#3978E8","#245FC4","#194A91","#102F5C"]},
+  {name:"Grigi e neutri",colors:["#FFFFFF","#F1F2F4","#D9DDE2","#B8BEC6","#8995A8","#6B7280","#454B54","#17191D"]},
+  {name:"Rossi",colors:["#FCE4E4","#F6BFC1","#EF9298","#E66B75","#E05260","#C93645","#9F2634","#701B27"]},
+  {name:"Arancioni",colors:["#FCE9D8","#F8D0A8","#F5B87C","#F19A38","#DF7A20","#BD5D16","#944411","#67300D"]},
+  {name:"Gialli",colors:["#FFF6D6","#FCE9A3","#F5D36A","#EBC044","#D3A72F","#B18A1F","#876815","#5D480E"]},
+  {name:"Verdi",colors:["#DDF4E9","#B8E5CE","#8CD3B0","#55BE8B","#18A779","#13865F","#0E6548","#084631"]},
+  {name:"Turchesi e ciano",colors:["#DDF5F5","#B8E8E8","#8BD8D9","#5CC5C9","#16A6B6","#128994","#0D6872","#08484F"]},
+  {name:"Azzurri",colors:["#E0F1FC","#B9DFF5","#8BC7EC","#5CA9DE","#368CCB","#2670A9","#1D547F","#123A58"]},
+  {name:"Viola",colors:["#F0E7FA","#DCC8F1","#C3A4E7","#A77AD8","#9659D8","#7944B5","#5B328B","#3D225F"]},
+  {name:"Rosa",colors:["#FCE8F0","#F7C8DA","#F0A4C3","#E982A9","#D95C8B","#B84270","#8D3156","#60213B"]}
 ];
-const palette = [...new Set(paletteGroups.flatMap(group => group.colors))];
+const palette = paletteFamilies.flatMap(family => family.colors);
 const defaultInvestmentCategories = ["Azioni","Criptovalute","ETF","Obbligazioni","Altro"];
 const SERVER_URL = "https://server-app.sai9on.workers.dev/api/data";
 const APP_ID = "myfinance";
@@ -355,7 +347,7 @@ let incomes = [];
 let editingId = null;
 let selectedAccountId = null;
 let internalTransferAccountId = null;
-let selectedColor = palette[0];
+let selectedColor = "#3978E8";
 let showAllTransfers = false;
 let editingMovement = null;
 let editingInvestment = null;
@@ -706,7 +698,11 @@ function render() {
   accounts.forEach(a => {
     const card = document.createElement("div");
     card.className = "account";
-    card.onclick = () => openAccountDetail(a.id);
+    card.onclick = () => {
+      const detail = document.getElementById("accountDetail");
+      if (detail.style.display === "block" && String(selectedAccountId) === String(a.id)) closeAccountDetail();
+      else openAccountDetail(a.id);
+    };
     const dot = document.createElement("div");
     dot.className = "dot";
     dot.style.background = a.color;
@@ -733,6 +729,7 @@ function openAccountDetail(id) {
   closeSale();
   closeMovementEditor();
   closeInvestmentEditor();
+  closeReorderForm();
 
   const account = accounts.find(a => String(a.id) === String(id));
   if (!account) return;
@@ -835,45 +832,12 @@ function openAccountDetail(id) {
   document.getElementById("accountDetail").scrollIntoView({behavior:"smooth"});
 }
 
-function openReorderAccount() {
-  if (selectedAccountId === null) return;
-  const index = accounts.findIndex(a => String(a.id) === String(selectedAccountId));
-  if (index < 0) return;
-
-  const input = document.getElementById("accountPosition");
-  input.min = "1";
-  input.max = String(accounts.length);
-  input.value = String(index + 1);
-  document.getElementById("positionHint").textContent = "Inserisci una posizione da 1 a " + accounts.length + ".";
-  document.getElementById("reorderForm").style.display = "block";
-}
-
-function closeReorderAccount() {
-  document.getElementById("reorderForm").style.display = "none";
-}
-
-function saveAccountPosition() {
-  if (selectedAccountId === null) return;
-  const rawPosition = document.getElementById("accountPosition").value.trim();
-  const newPosition = Number(rawPosition);
-
-  if (rawPosition === "" || !Number.isInteger(newPosition) || newPosition < 1 || newPosition > accounts.length) {
-    return alert("Inserisci una posizione valida da 1 a " + accounts.length + ".");
-  }
-
-  const oldIndex = accounts.findIndex(a => String(a.id) === String(selectedAccountId));
-  if (oldIndex < 0) return closeReorderAccount();
-
-  const [account] = accounts.splice(oldIndex,1);
-  accounts.splice(newPosition - 1,0,account);
-
-  closeReorderAccount();
-  persist();
-  openAccountDetail(account.id);
-}
-
 function openSale() {
   if (selectedAccountId === null) return;
+  if (document.getElementById("saleForm").style.display === "block") {
+    closeSale();
+    return;
+  }
   const account = accounts.find(a => String(a.id) === String(selectedAccountId));
   if (!account) return;
   const availableInvestments = (account.investments || []).filter(investment => Number(investment.quantity) > 0);
@@ -1065,7 +1029,7 @@ function deleteInvestment(accountId,assetName) {
 
 function closeAccountDetail() {
   closeSale();
-  closeReorderAccount();
+  closeReorderForm();
   document.getElementById("accountDetail").style.display = "none";
   selectedAccountId = null;
 }
@@ -1082,6 +1046,41 @@ function deleteSelectedAccount() {
   const id = selectedAccountId;
   closeAccountDetail();
   deleteAccount(id);
+}
+
+function toggleReorderForm() {
+  const form = document.getElementById("reorderForm");
+  if (form.style.display === "block") {
+    closeReorderForm();
+    return;
+  }
+  document.getElementById("accountPosition").value = "";
+  form.style.display = "block";
+  form.scrollIntoView({behavior:"smooth",block:"nearest"});
+  document.getElementById("accountPosition").focus();
+}
+
+function closeReorderForm() {
+  const form = document.getElementById("reorderForm");
+  if (form) form.style.display = "none";
+}
+
+function moveSelectedAccount() {
+  if (selectedAccountId === null) return;
+  const rawPosition = document.getElementById("accountPosition").value.trim();
+  const position = Number(rawPosition);
+  if (rawPosition === "" || !Number.isInteger(position) || position < 1 || position > accounts.length) {
+    return alert("Inserisci una posizione valida da 1 a " + accounts.length + ".");
+  }
+
+  const oldIndex = accounts.findIndex(account => String(account.id) === String(selectedAccountId));
+  if (oldIndex < 0) return alert("Il conto selezionato non è più disponibile.");
+
+  const account = accounts.splice(oldIndex,1)[0];
+  accounts.splice(position - 1,0,account);
+  closeReorderForm();
+  persist();
+  openAccountDetail(account.id);
 }
 
 function movementDescriptor(item,collection) {
@@ -1195,32 +1194,30 @@ function toggleTransfers() {
 function renderColors() {
   const container = document.getElementById("colors");
   container.innerHTML = "";
-
-  paletteGroups.forEach(group => {
-    const section = document.createElement("div");
+  paletteFamilies.forEach(family => {
+    const familyBox = document.createElement("div");
     const title = document.createElement("div");
-    title.className = "colorGroupTitle";
-    title.textContent = group.name;
+    title.className = "colorFamilyTitle";
+    title.textContent = family.name;
+    const swatches = document.createElement("div");
+    swatches.className = "colorSwatches";
 
-    const grid = document.createElement("div");
-    grid.className = "colorGrid";
-
-    group.colors.forEach(color => {
+    family.colors.forEach(color => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "color" + (selectedColor.toUpperCase() === color.toUpperCase() ? " selected" : "");
       button.style.background = color;
-      button.setAttribute("aria-label","Seleziona colore " + color);
+      button.setAttribute("aria-label","Seleziona colore " + family.name);
       button.setAttribute("aria-pressed",selectedColor.toUpperCase() === color.toUpperCase());
       button.onclick = () => {
         selectedColor = color;
         renderColors();
       };
-      grid.append(button);
+      swatches.append(button);
     });
 
-    section.append(title,grid);
-    container.append(section);
+    familyBox.append(title,swatches);
+    container.append(familyBox);
   });
 }
 
@@ -1260,9 +1257,13 @@ function handleCategoryChange() {
 }
 
 function newAccount() {
+  if (document.getElementById("form").style.display === "block" && editingId === null) {
+    closeForm();
+    return;
+  }
   closeAccountDetail(); closeTransfer(); closeInternalTransfer(); closeIncome(); closeSale(); closeMovementEditor(); closeInvestmentEditor();
   editingId = null;
-  selectedColor = palette[0];
+  selectedColor = "#3978E8";
   document.getElementById("formTitle").textContent = "Nuovo conto";
   document.getElementById("name").value = "";
   document.getElementById("balance").value = "";
@@ -1276,7 +1277,7 @@ function editAccount(id) {
   const a = accounts.find(item => String(item.id) === String(id));
   if (!a) return;
   editingId = a.id;
-  selectedColor = a.color || palette[0];
+  selectedColor = a.color || "#3978E8";
   document.getElementById("formTitle").textContent = "Modifica conto";
   document.getElementById("name").value = a.name || "";
   document.getElementById("balance").value = a.balance ?? "";
@@ -1363,6 +1364,10 @@ function fillAccountSelect(select,selectedId,includeBlank) {
 }
 
 function openTransfer() {
+  if (document.getElementById("transferForm").style.display === "block") {
+    closeTransfer();
+    return;
+  }
   closeForm(); closeAccountDetail(); closeInternalTransfer(); closeIncome(); closeSale(); closeMovementEditor(); closeInvestmentEditor();
   if (accounts.length < 2) return alert("Devi avere almeno due conti per effettuare un trasferimento.");
   const from = document.getElementById("from");
@@ -1409,6 +1414,11 @@ function closeTransfer() { document.getElementById("transferForm").style.display
 
 function openInternalTransfer() {
   if (selectedAccountId === null) return;
+  if (document.getElementById("internalTransferForm").style.display === "block" &&
+      String(internalTransferAccountId) === String(selectedAccountId)) {
+    closeInternalTransfer();
+    return;
+  }
   const account = accounts.find(a => String(a.id) === String(selectedAccountId));
   if (!account) return;
   closeForm(); closeTransfer(); closeIncome(); closeSale(); closeMovementEditor(); closeInvestmentEditor();
@@ -1500,6 +1510,10 @@ function closeInternalTransfer() {
 }
 
 function openIncome() {
+  if (document.getElementById("incomeForm").style.display === "block") {
+    closeIncome();
+    return;
+  }
   closeForm(); closeTransfer(); closeInternalTransfer(); closeAccountDetail(); closeSale(); closeMovementEditor(); closeInvestmentEditor();
   if (!accounts.length) return alert("Devi prima aggiungere almeno un conto.");
   const select = document.getElementById("incomeAccount");
